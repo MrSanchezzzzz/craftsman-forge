@@ -107,7 +107,7 @@
     const ev = evalItem(it);
     if (!ev) { it.base = it.kind === 'w' ? 'Longsword' : 'Chain Shirt'; return '<p class="empty">…</p>'; }
     const { an, o } = ev;
-    const ign = it.kind === 'w' && !!it.ign;
+    const ign = !!it.ign;
     const loaded = it.loaded && S.items.find(x => x.id === it.loaded);
     const sel = an.ids.map(id => {
       const p = E.BYID[id], w = an.warns[id], chs = E.CHOICES[id];
@@ -135,7 +135,7 @@
       <div class="seg"><button class="ib ${it.kind === 'w' ? 'on' : ''}" data-act="kind" data-v="w">⚔</button><button class="ib ${it.kind === 'a' ? 'on' : ''}" data-act="kind" data-v="a">🛡</button></div>
       <button class="base" data-act="pick">${esc(it.base)}${baseData.hb ? ' <sup>✱</sup>' : ''} <span>▾</span></button>
       <button class="ib ${it.mw !== false ? 'on' : ''}" data-act="mw" aria-label="Masterwork" title="Masterwork (+50 gp${it.kind === 'w' ? ', +1 attack' : ''})">★</button>
-      ${it.kind === 'w' ? `<button class="ib ${ign ? 'on' : ''}" data-act="ign" aria-label="Ignore exotic" title="Ignore Exotic for this weapon">✧</button>` : ''}
+      <button class="ib ${ign ? 'on' : ''}" data-act="ign" aria-label="Ignore exotic" title="Ignore Exotic for this ${it.kind === 'w' ? 'weapon' : 'armor'}">✧</button>
     </div>
     ${an.base.locked ? `<p class="locked">🚫 ${esc(an.base.locked)}</p>` : ''}
     <section class="card out">${fmtOutcome(o, it)}${priceBlock(o, it)}</section>

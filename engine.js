@@ -252,7 +252,7 @@
     const a = ABY[name];
     if (!a) return null;
     return {
-      kind: 'a', base: a, tags: new Set(), cat: a.c, exo: false, ac: a.ac,
+      kind: 'a', base: a, tags: new Set(), cat: a.c, exo: !!opts.ign, ac: a.ac,
       dex: a.dex === 'full' ? Infinity : a.dex, str: a.str, stealth: a.st, weight: a.w, extras: [],
     };
   }
@@ -278,7 +278,7 @@
 
   /* ctx: {level, sub, limits} */
   function analyze(item, ctx) {
-    const ign = item.kind === 'w' && !!item.ign;
+    const ign = !!item.ign;
     const mw = item.mw !== false;
     const base = initState(item.kind, item.base, { ign, dt: item.dt, rm: item.rm });
     if (!base) return null;
@@ -305,7 +305,7 @@
       if (ctx.level < LV[p.l]) w.push('Needs level ' + LV[p.l]);
       if (p.sub && p.sub !== ctx.sub) w.push('Subclass: ' + p.sub);
       if (cnt[p.l] > limitOf(ctx.limits, item.kind, p.l)) w.push('Over limit (' + limitOf(ctx.limits, item.kind, p.l) + ')');
-      if (ign && (id === 'w:a:Exotic' || id === 'w:a:Martial')) w.push('Not needed (exotic ignored)');
+      if (ign && (id === 'w:a:Exotic' || id === 'w:a:Martial' || id === 'a:a:Exotic')) w.push('Not needed (exotic ignored)');
       if (w.length) out.warns[id] = w;
     });
     // classification
@@ -315,7 +315,7 @@
     const open = elig.filter(p => !sel.has(p.id));
     const levelOk = p => ctx.level >= LV[p.l];
     const slotOk = (p, c) => c[p.l] < limitOf(ctx.limits, item.kind, p.l);
-    const skip = p => base.locked || !mw || (ign && (p.id === 'w:a:Exotic' || p.id === 'w:a:Martial'));
+    const skip = p => base.locked || !mw || (ign && (p.id === 'w:a:Exotic' || p.id === 'w:a:Martial' || p.id === 'a:a:Exotic'));
     const avail = [], possible = [], unavail = [];
     const paths = {};
     const seen = new Set();
