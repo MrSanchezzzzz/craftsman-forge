@@ -185,12 +185,30 @@
 
   // a property that grants a tag the weapon already has can't be applied again
   const DUP = { 'Two-Handed': 'Two-handed', 'Concealable': 'Concealed' };
+  // base-weapon traits that are also properties; they show as selected and can be removed
+  const INN = {}; // property id -> tag
+  const INN_NAMES = ['Balanced','Concealable','Elegant','Finesse','Fist','Foregrip','Heavy','Light','Loading','Parrying','Reach','Reload','Returning','Superheavy','Switch','Thrown','Trip','Two-Handed','Versatile'];
   ['Automatic','Balanced','Concealable','Elegant','Finesse','Firearm','Fist','Foregrip','Heavy','Light','Loading','Parrying','Reach','Reload','Returning','Scatter','Sighted','Superheavy','Switch','Thrown','Trip','Two-Handed','Versatile','Enchanted','Counterweighted','Double','Explosive','Heat','Massive','Mounted','Precision','Rocket','Tension','Twinshot'].forEach(n => {
     const id = Object.keys(R).find(k => k.startsWith('w:') && k.endsWith(':' + n));
     if (!id) return;
     const t = DUP[n] || n, old = R[id].req;
     R[id].req = s => !s.tags.has(t) && old(s);
+    if (INN_NAMES.includes(n)) INN[id] = t;
   });
+  // what taking a trait away does to the weapon (reverse of its property effect)
+  const UNDO = {
+    'w:a:Two-Handed': s => { step(s, -1); if (s.ranged) rg(s, -50); },
+    'w:a:Heavy': s => { if (!s.ranged) step(s, -1); else rg(s, -20); },
+    'w:a:Light': s => step(s, 1),
+    'w:a:Reach': s => step(s, 1),
+    'w:a:Loading': s => step(s, -1),
+    'w:a:Reload': s => { s.reload = null; },
+    'w:a:Thrown': s => { if (!s.ranged) s.rng = null; },
+    'w:a:Elegant': s => step(s, -1),
+    'w:a:Parrying': s => step(s, 1),
+    'w:a:Switch': s => step(s, 1),
+    'w:a:Superheavy': s => step(s, -1),
+  };
 
   const PROPS = D.props.filter(p => R[p.id]);
   const BYID = {};
@@ -223,6 +241,12 @@
       };
       const e = EXC[w.n.toLowerCase()];
       if (e) { s.tags.delete('Special'); e(s); }
+      s.inn = Object.keys(INN).filter(id => s.tags.has(INN[id]));
+      (opts.rm || []).forEach(id => {
+        if (!s.inn.includes(id)) return;
+        if (UNDO[id]) UNDO[id](s);
+        s.tags.delete(INN[id]);
+      });
       return s;
     }
     const a = ABY[name];
@@ -256,11 +280,20 @@
   function analyze(item, ctx) {
     const ign = item.kind === 'w' && !!item.ign;
     const mw = item.mw !== false;
-    const base = initState(item.kind, item.base, { ign, dt: item.dt });
+    const base = initState(item.kind, item.base, { ign, dt: item.dt, rm: item.rm });
     if (!base) return null;
     const ids = item.props.filter(id => BYID[id]);
     const final = applyAll(base, ids, item.ch);
-    const out = { base, final, ids, warns: {}, groups: null, ign };
+    const out = { base, final, ids, warns: {}, groups: null, ign, inn: [] };
+    if (item.kind === 'w' && !base.locked) {
+      const orig = initState('w', item.base, { ign, dt: item.dt });
+      const chk = (st, id) => { const c = cloneState(st); c.tags.delete(INN[id]); return R[id].req(c); };
+      orig.inn.forEach(id => {
+        const removed = !base.tags.has(INN[id]);
+        const bad = !removed && chk(orig, id) && !chk(base, id);
+        out.inn.push({ id, removed, bad });
+      });
+    }
     const cnt = counts(ids);
     // warnings for selected
     ids.forEach(id => {
@@ -276,7 +309,8 @@
       if (w.length) out.warns[id] = w;
     });
     // classification
-    const elig = PROPS.filter(p => p.k === item.kind && (!p.sub || p.sub === ctx.sub));
+    const innIds = new Set(out.inn.map(x => x.id));
+    const elig = PROPS.filter(p => p.k === item.kind && (!p.sub || p.sub === ctx.sub) && !innIds.has(p.id));
     const sel = new Set(ids);
     const open = elig.filter(p => !sel.has(p.id));
     const levelOk = p => ctx.level >= LV[p.l];

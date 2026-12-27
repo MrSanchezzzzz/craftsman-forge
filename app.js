@@ -7,7 +7,7 @@
   /* ---------- store ---------- */
   const fresh = () => ({
     v: 1, level: 20, sub: '', ign: {}, limits: E.DEF_LIMITS(), items: [],
-    draft: { kind: 'w', base: 'Longsword', props: [], ch: {}, dt: null, ign: false, mw: true, loaded: null, name: '' },
+    draft: { kind: 'w', base: 'Longsword', props: [], rm: [], ch: {}, dt: null, ign: false, mw: true, loaded: null, name: '' },
     ui: { tab: 'forge', tracker: false },
   });
   let S;
@@ -117,6 +117,13 @@
         ${w ? `<div class="wmsg">${w.map(esc).join(' · ')}</div>` : ''}
       </div>`;
     }).join('');
+    const innRows = an.inn.map(x => {
+      const p = E.BYID[x.id];
+      return `<div class="sel ${p.l} inn ${x.removed ? 'off' : ''} ${x.bad ? 'warn' : ''}">
+        <button class="pbtn" data-act="rm" data-id="${esc(x.id)}"><i class="gem ${p.l} on">${GEM[p.l]}</i><span class="pn">${esc(p.n)}</span><em class="sb">base</em>${x.bad ? '<span class="wi">⚠</span>' : ''}<span class="x">${x.removed ? '↺' : '✕'}</span></button>
+        ${x.bad ? `<div class="wmsg">Needs: ${esc(p.comp.replace(/^Masterwork /, ''))}</div>` : ''}
+      </div>`;
+    }).join('');
     const g = an.groups;
     const groups = `
       ${g.avail.length ? `<h3 class="gh av">✔ <small>${g.avail.length}</small></h3>${g.avail.map(x => propRow(x.p)).join('')}` : ''}
@@ -132,7 +139,7 @@
     </div>
     ${an.base.locked ? `<p class="locked">🚫 ${esc(an.base.locked)}</p>` : ''}
     <section class="card out">${fmtOutcome(o, it)}${priceBlock(o, it)}</section>
-    ${sel ? `<section class="selwrap">${sel}</section>` : ''}
+    ${innRows || sel ? `<section class="selwrap">${innRows}${sel}</section>` : ''}
     <section class="props">${groups}</section>
     <div class="spacer"></div>
     <div class="bar">
@@ -215,7 +222,7 @@
   function saveDraft(asNew) {
     const d = S.draft;
     const name = (d.name || '').trim() || d.base;
-    const rec = { kind: d.kind, base: d.base, props: [...d.props], ch: { ...d.ch }, dt: d.dt, ign: !!d.ign, mw: d.mw !== false, name };
+    const rec = { kind: d.kind, base: d.base, props: [...d.props], rm: [...(d.rm || [])], ch: { ...d.ch }, dt: d.dt, ign: !!d.ign, mw: d.mw !== false, name };
     rec.price = snapshot(rec);
     const ex = !asNew && d.loaded && S.items.find(x => x.id === d.loaded);
     if (ex) Object.assign(ex, rec);
@@ -233,7 +240,7 @@
   }
   function setBase(name) {
     const d = S.draft;
-    d.base = name; d.dt = null; d.ign = false;
+    d.base = name; d.dt = null; d.ign = false; d.rm = [];
     V.sheet = null; V.q = '';
   }
 
@@ -250,7 +257,7 @@
       case 'closeset': V.sheet = null; doSave = false; break;
       case 'tab': S.ui.tab = v; V.del = null; V.rename = null; window.scrollTo(0, 0); break;
       case 'kind':
-        if (d.kind !== v) { d.kind = v; d.base = v === 'w' ? 'Longsword' : 'Chain Shirt'; d.props = []; d.ch = {}; d.dt = null; d.ign = false; d.mw = true; d.loaded = null; d.name = ''; }
+        if (d.kind !== v) { d.kind = v; d.base = v === 'w' ? 'Longsword' : 'Chain Shirt'; d.props = []; d.rm = []; d.ch = {}; d.dt = null; d.ign = false; d.mw = true; d.loaded = null; d.name = ''; }
         break;
       case 'pick': V.sheet = 'pick'; V.q = ''; doSave = false; break;
       case 'closepick': V.sheet = null; doSave = false; break;
@@ -262,18 +269,24 @@
         if (i >= 0) d.props.splice(i, 1); else d.props.push(id);
         break;
       }
+      case 'rm': {
+        d.rm = d.rm || [];
+        const i = d.rm.indexOf(id);
+        if (i >= 0) d.rm.splice(i, 1); else d.rm.push(id);
+        break;
+      }
       case 'info': V.open.info[id] = !V.open.info[id]; doSave = false; break;
       case 'unav': V.open.unavail = !V.open.unavail; doSave = false; break;
       case 'dt': d.dt = d.dt === v ? null : v; break;
       case 'save': saveDraft(false); return;
       case 'savenew': saveDraft(true); return;
-      case 'clear': d.props = []; d.ch = {}; d.dt = null; d.ign = false; d.mw = true; d.loaded = null; d.name = ''; break;
+      case 'clear': d.props = []; d.rm = []; d.ch = {}; d.dt = null; d.ign = false; d.mw = true; d.loaded = null; d.name = ''; break;
       case 'ren':
         if (V.rename === id) { commitRename(); return; }
         V.rename = id; doSave = false; break;
       case 'open': {
         const it = S.items.find(x => x.id === id);
-        if (it) { S.draft = { kind: it.kind, base: it.base, props: [...it.props], ch: { ...it.ch }, dt: it.dt || null, ign: !!it.ign, mw: it.mw !== false, loaded: it.id, name: it.name }; S.ui.tab = 'forge'; window.scrollTo(0, 0); }
+        if (it) { S.draft = { kind: it.kind, base: it.base, props: [...it.props], rm: [...(it.rm || [])], ch: { ...it.ch }, dt: it.dt || null, ign: !!it.ign, mw: it.mw !== false, loaded: it.id, name: it.name }; S.ui.tab = 'forge'; window.scrollTo(0, 0); }
         break;
       }
       case 'dup': {

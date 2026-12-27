@@ -81,3 +81,4 @@ nav sup{font-size:11px;color:var(--gold)}
 #toast.show{opacity:1;transform:translateX(-50%) scale(1)}
 sup{font-size:.6em;color:var(--mut)}
 .hint{font-size:13px;color:var(--mut);margin:2px 2px 8px;line-height:1.35}
+.sel.inn{background:transparent;border-style:dashed}.sel.inn.off{opacity:.55}.sel.inn.off .pn{text-decoration:line-through}
