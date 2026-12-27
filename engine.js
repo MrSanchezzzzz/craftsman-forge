@@ -208,6 +208,7 @@
     'w:a:Parrying': s => step(s, 1),
     'w:a:Switch': s => step(s, 1),
     'w:a:Superheavy': s => step(s, -1),
+    'w:a:Martial': s => { s.cat = 'simple'; step(s, -1); },
   };
 
   const PROPS = D.props.filter(p => R[p.id]);
@@ -242,6 +243,7 @@
       const e = EXC[w.n.toLowerCase()];
       if (e) { s.tags.delete('Special'); e(s); }
       s.inn = Object.keys(INN).filter(id => s.tags.has(INN[id]));
+      if (!ign && w.c === 'martial') s.inn.push('w:a:Martial'); // martial base weapons carry the Martial trait
       (opts.rm || []).forEach(id => {
         if (!s.inn.includes(id)) return;
         if (UNDO[id]) UNDO[id](s);
@@ -287,9 +289,9 @@
     const out = { base, final, ids, warns: {}, groups: null, ign, inn: [] };
     if (item.kind === 'w' && !base.locked) {
       const orig = initState('w', item.base, { ign, dt: item.dt });
-      const chk = (st, id) => { const c = cloneState(st); c.tags.delete(INN[id]); return R[id].req(c); };
+      const chk = (st, id) => { if (id === 'w:a:Martial') return true; const c = cloneState(st); c.tags.delete(INN[id]); return R[id].req(c); };
       orig.inn.forEach(id => {
-        const removed = !base.tags.has(INN[id]);
+        const removed = id === 'w:a:Martial' ? base.cat === 'simple' : !base.tags.has(INN[id]);
         const bad = !removed && chk(orig, id) && !chk(base, id);
         out.inn.push({ id, removed, bad });
       });
